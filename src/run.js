@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { check, compile, digest, fixed, json, own, validate } from "./graph.js";
+import { DEFAULT_TIMEOUT } from "./limits.js";
 const values = Object.values,
   entries = Object.entries;
 function freeze(obj) {
@@ -350,7 +351,7 @@ export class Run {
     this.#jobs.set(key, c);
     const timer = setTimeout(
       () => c.abort(Error("timeout")),
-      a.timeout ?? 30000,
+      a.timeout ?? DEFAULT_TIMEOUT,
     );
     const interrupted = new Promise((_, reject) =>
       c.signal.addEventListener("abort", () => reject(c.signal.reason), {

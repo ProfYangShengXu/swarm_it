@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { DEFAULT_TIMEOUT } from "./limits.js";
 // Bound template expansion before allocating node arrays.
 const MAX_NODES = 512;
 export const shapes =
@@ -24,7 +25,7 @@ export function parse(source) {
       requires: [],
       tasks: [],
       retry: 0,
-      timeout: 60000,
+      timeout: DEFAULT_TIMEOUT,
       optimize: "quality",
     },
     open = false,

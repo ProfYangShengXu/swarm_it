@@ -2,6 +2,7 @@ import { expand } from "./topology.js";
 import { createHash } from "node:crypto";
 import { compile as legacy } from "./legacy.js";
 import { algebraPass } from "./algebra.js";
+import { DEFAULT_TIMEOUT, MAX_TIMEOUT } from "./limits.js";
 export function check(ok, why) {
   if (!ok) throw Error(why);
 }
@@ -133,6 +134,14 @@ function compileGraph(graph) {
     sources = {},
     effects = new Set();
   let size = 0;
+  // Graph-level default timeout: every actor without its own timeout uses it.
+  const defaultTimeout = graph.timeout ?? DEFAULT_TIMEOUT;
+  check(
+    Number.isSafeInteger(defaultTimeout) &&
+      defaultTimeout > 0 &&
+      defaultTimeout <= MAX_TIMEOUT,
+    "bad timeout",
+  );
   function add(from, to) {
     (wire[from] ??= []).push(to);
   }
@@ -140,7 +149,9 @@ function compileGraph(graph) {
     check(depth <= 16 && ++size <= 1024, "graph expansion limit");
     if (depth)
       check(
-        ["parallel", "budget", "capacity", "maxSteps"].every((k) => !own(g, k)),
+        ["parallel", "budget", "capacity", "maxSteps", "timeout"].every(
+          (k) => !own(g, k),
+        ),
         "resource limits belong to root graph",
       );
     check(
@@ -164,6 +175,7 @@ function compileGraph(graph) {
           "budget",
           "maxSteps",
           "topology",
+          "timeout",
         ].includes(k),
         "unknown graph field " + k,
       );
@@ -222,10 +234,9 @@ function compileGraph(graph) {
         );
         list(a.effects ?? []).forEach((x) => effects.add(x));
         list(a.needs ?? []);
+        const t = a.timeout ?? defaultTimeout;
         check(
-          Number.isSafeInteger(a.timeout ?? 30000) &&
-            (a.timeout ?? 30000) > 0 &&
-            (a.timeout ?? 30000) <= 3600000,
+          Number.isSafeInteger(t) && t > 0 && t <= MAX_TIMEOUT,
           "bad timeout",
         );
         check(
@@ -234,7 +245,7 @@ function compileGraph(graph) {
             (a.retry ?? 0) <= 3,
           "bad retry",
         );
-        nodes[unit] = { ...a, inputs: pi, outputs: po };
+        nodes[unit] = { ...a, timeout: t, inputs: pi, outputs: po };
       }
       for (const [p, t] of Object.entries(pi)) {
         const addr = unit + (a.graph ? "/@in." : ".") + p;

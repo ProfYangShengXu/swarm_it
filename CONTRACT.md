@@ -22,7 +22,7 @@
 
 Actor 的 use 指向一个受信实现。普通函数视为可重复、零计费的纯计算。执行器接收 run、name、attempt、values、origins、message、state、config，第二参数为 AbortSignal。返回 JSON 对象，可含 emit（每项为输出端口与值的二元组）、state（下轮状态）、cost（本次计量）。不应依赖未提交的闭包状态来恢复。不得将有现实效果的动作注册成纯函数。
 
-显式提供者对象需要 execute，可声明 id、capacity、features、effects、reserve、replaySafe。Actor 的 needs 必须包含在提供者 features 内。提供者的 effects 必须在节点 effects 中声明，后者还须获宿主 allow。缺能力、越界、带效果的自动重试都拒绝。timeout 以毫秒计，默认 30000，上限 3600000。retry 是 0 至 3 次额外尝试，仅显式允许重复计算且没有声明效果的任务可用。执行者必须配合中止，运行时只保证迟到的结果不能正式提交，无法强制中止任意 JS 或远端服务。
+显式提供者对象需要 execute，可声明 id、capacity、features、effects、reserve、replaySafe。Actor 的 needs 必须包含在提供者 features 内。提供者的 effects 必须在节点 effects 中声明，后者还须获宿主 allow。缺能力、越界、带效果的自动重试都拒绝。timeout 以毫秒计，默认 30000，上限 3600000。根图的 timeout 字段是全体 actor 的默认值（子图不得另设），actor 自己的 timeout 优先，未写的继承根图默认。retry 是 0 至 3 次额外尝试，仅显式允许重复计算且没有声明效果的任务可用。执行者必须配合中止，运行时只保证迟到的结果不能正式提交，无法强制中止任意 JS 或远端服务。
 
 budget 是运行内的预留控制。提供者 reserve 必须存在并覆盖用量。失败、失联或撤销按预留上界记账。若提供者违反预留，运行会拒绝其提交，但无法保证供应商真实收费。宿主必须单独查账。不要把应用层预算当作供应商硬上限。
 
@@ -30,7 +30,7 @@ budget 是运行内的预留控制。提供者 reserve 必须存在并覆盖用�
 
 examples/local.json 声明 process 类型、唯一 id、skills、command、args、可选 cwd、env、capacity、reserve 和 replaySafe。cwd 默认配置文件所在目录。每次调用启动进程，stdin 接收一行 JSON，stdout 只返回一个 JSON 对象，退出码 0。输入包含 run、task、role、instruction、objective、deliver、attempt、inputs。inputs 每项有 id、from、output。from 为来源端口。输出为非空字符串 output 和可选 tokens，正文上限 262144 字节。示例见 worker.js。
 
-原生图使用 use 为 agent、config.skill 和 config.prompt，输出端口名 result，类型为字符串，见 provider.json。旧输入 examples/report.swarm 经转换后使用同一运行时，支持原有模板与 /swarm 快捷入口。固定输入按声明顺序交付。旧语言的 retry 现在需要整池都允许安全重算。默认模拟器只演示调度。不要运行不可信池配置。
+原生图使用 use 为 agent、config.skill 和 config.prompt，输出端口名 result，类型为字符串，见 provider.json。旧输入 examples/report.swarm 经转换后使用同一运行时，支持原有模板与 /swarm 快捷入口（未写 timeout 时默认与原生一致）。固定输入按声明顺序交付。旧语言的 retry 现在需要整池都允许安全重算。默认模拟器只演示调度。不要运行不可信池配置。
 
 ## 恢复、篡改和保管范围
 
