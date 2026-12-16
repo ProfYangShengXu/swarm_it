@@ -1,0 +1,125 @@
+{
+  "name": "Double",
+  "algebra": {
+    "op": "seq",
+    "parts": [
+      {
+        "op": "id",
+        "ports": {
+          "x": "value:number"
+        }
+      },
+      {
+        "op": "seq",
+        "parts": [
+          {
+            "op": "wire",
+            "inputs": {
+              "x": "value:number"
+            },
+            "map": {
+              "y": "x"
+            }
+          },
+          {
+            "op": "wire",
+            "inputs": {
+              "y": "value:number"
+            },
+            "map": {
+              "a": "y",
+              "b": "y"
+            }
+          }
+        ]
+      },
+      {
+        "op": "par",
+        "parts": [
+          {
+            "op": "block",
+            "graph": {
+              "inputs": {
+                "a": "value:number"
+              },
+              "outputs": {
+                "a": "value:number"
+              },
+              "actors": {
+                "copy": {
+                  "use": "echo",
+                  "inputs": {
+                    "input": "value:number"
+                  },
+                  "outputs": {
+                    "out": "value:number"
+                  }
+                }
+              },
+              "channels": [
+                ["in.a", "copy.input"],
+                ["copy.out", "out.a"]
+              ]
+            }
+          },
+          {
+            "op": "block",
+            "graph": {
+              "inputs": {
+                "b": "value:number"
+              },
+              "outputs": {
+                "b": "value:number"
+              },
+              "actors": {
+                "copy": {
+                  "use": "echo",
+                  "inputs": {
+                    "input": "value:number"
+                  },
+                  "outputs": {
+                    "out": "value:number"
+                  }
+                }
+              },
+              "channels": [
+                ["in.b", "copy.input"],
+                ["copy.out", "out.b"]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "op": "block",
+        "graph": {
+          "name": "Sum",
+          "inputs": {
+            "a": "value:number",
+            "b": "value:number"
+          },
+          "outputs": {
+            "result": "value:number"
+          },
+          "actors": {
+            "add": {
+              "use": "sum",
+              "inputs": {
+                "a": "value:number",
+                "b": "value:number"
+              },
+              "outputs": {
+                "out": "value:number"
+              }
+            }
+          },
+          "channels": [
+            ["in.a", "add.a"],
+            ["in.b", "add.b"],
+            ["add.out", "out.result"]
+          ]
+        }
+      }
+    ]
+  }
+}

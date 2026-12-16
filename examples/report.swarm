@@ -1,0 +1,12 @@
+swarm Report {
+  objective "汇总两组订单并验证金额"
+  parallel 2
+  retry 1
+  timeout 10000
+  tokens 100
+  task east sum "12 15 3"
+  task west sum "16 9"
+  task total merge "合计" after east west
+  task check verify "55" after total
+  deliver "通过校验的总额"
+}

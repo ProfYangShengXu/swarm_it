@@ -1,0 +1,25 @@
+{
+  "name": "swarm-core",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "bin": {
+    "swarm": "./src/cli.js"
+  },
+  "exports": "./src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "lab": "node lab/run.js",
+    "mcp": "node src/cli.js mcp"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

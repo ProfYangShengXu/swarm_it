@@ -1,0 +1,4 @@
+[
+  { "id": "writer", "type": "openai", "skills": ["*"], "capacity": 3 },
+  { "id": "review", "type": "openai", "skills": ["reviewer"] }
+]

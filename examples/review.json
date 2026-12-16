@@ -1,0 +1,40 @@
+{
+  "name": "Review",
+  "inputs": { "vote": "event:object" },
+  "outputs": { "decision": "value:string", "audit": "event:string" },
+  "actors": {
+    "panel": {
+      "graph": {
+        "inputs": { "ballot": "event:object" },
+        "outputs": { "result": "value:string", "notice": "event:string" },
+        "actors": {
+          "join": {
+            "use": "collect",
+            "config": {
+              "members": ["functional", "performance", "review"],
+              "version": "H2"
+            },
+            "inputs": { "vote": "event:object" },
+            "outputs": { "ready": "value:json", "audit": "event:string" }
+          },
+          "judge": {
+            "use": "decide",
+            "inputs": { "rows": "value:json" },
+            "outputs": { "decision": "value:string" }
+          }
+        },
+        "channels": [
+          ["in.ballot", "join.vote"],
+          ["join.ready", "judge.rows"],
+          ["judge.decision", "out.result"],
+          ["join.audit", "out.notice"]
+        ]
+      }
+    }
+  },
+  "channels": [
+    ["in.vote", "panel.ballot"],
+    ["panel.result", "out.decision"],
+    ["panel.notice", "out.audit"]
+  ]
+}

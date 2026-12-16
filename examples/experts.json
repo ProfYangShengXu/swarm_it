@@ -1,0 +1,11 @@
+{
+  "template": "forkJoin",
+  "params": {
+    "width": 2,
+    "roles": {
+      "worker": { "skill": "sum", "prompt": "1 2" },
+      "n1": { "skill": "sum", "prompt": "5 7" },
+      "combine": { "skill": "merge", "prompt": "total" }
+    }
+  }
+}

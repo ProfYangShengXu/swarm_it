@@ -1,0 +1,17 @@
+{
+  "name": "Sum",
+  "inputs": { "a": "value:number", "b": "value:number" },
+  "outputs": { "result": "value:number" },
+  "actors": {
+    "add": {
+      "use": "sum",
+      "inputs": { "a": "value:number", "b": "value:number" },
+      "outputs": { "out": "value:number" }
+    }
+  },
+  "channels": [
+    ["in.a", "add.a"],
+    ["in.b", "add.b"],
+    ["add.out", "out.result"]
+  ]
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "east-agent",
+    "skills": ["sum"],
+    "type": "process",
+    "command": "node",
+    "args": ["worker.js"],
+    "reserve": 0,
+    "replaySafe": true
+  },
+  {
+    "id": "west-agent",
+    "skills": ["sum"],
+    "type": "process",
+    "command": "node",
+    "args": ["worker.js"],
+    "reserve": 0,
+    "replaySafe": true
+  },
+  {
+    "id": "accountant",
+    "skills": ["merge"],
+    "type": "process",
+    "command": "node",
+    "args": ["worker.js"],
+    "reserve": 0,
+    "replaySafe": true
+  },
+  {
+    "id": "auditor",
+    "skills": ["verify"],
+    "type": "process",
+    "command": "node",
+    "args": ["worker.js"],
+    "reserve": 0,
+    "replaySafe": true
+  }
+]

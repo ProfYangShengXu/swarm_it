@@ -1,0 +1,12 @@
+[
+  ["vote", { "revision": "H2", "member": "functional", "value": "pass" }, "m1"],
+  ["vote", { "revision": "H2", "member": "functional", "value": "pass" }, "m1"],
+  ["vote", { "revision": "H2", "member": "functional", "value": "pass" }, "m2"],
+  ["vote", { "revision": "H1", "member": "review", "value": "pass" }, "m3"],
+  [
+    "vote",
+    { "revision": "H2", "member": "performance", "value": "fail" },
+    "m4"
+  ],
+  ["vote", { "revision": "H2", "member": "review", "value": "pass" }, "m5"]
+]

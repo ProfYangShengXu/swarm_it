@@ -1,0 +1,17 @@
+{
+  "name": "ProcessGate",
+  "inputs": { "amount": "event:string" },
+  "outputs": { "checked": "event:string" },
+  "actors": {
+    "checker": {
+      "use": "agent",
+      "config": { "skill": "verify", "prompt": "55" },
+      "inputs": { "value": "event:string" },
+      "outputs": { "result": "event:string" }
+    }
+  },
+  "channels": [
+    ["in.amount", "checker.value"],
+    ["checker.result", "out.checked"]
+  ]
+}

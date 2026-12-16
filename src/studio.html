@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Swarm / Core</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 1440px;
+      padding: 26px 4%;
+      background: #0a1018;
+      color: #e3ecf5;
+      font: 15px system-ui;
+    }
+    header,
+    footer,
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    small,
+    label {
+      color: #93a7bf;
+    }
+    b {
+      letter-spacing: 2px;
+      font: 700 20px monospace;
+    }
+    select,
+    button,
+    textarea {
+      font: 14px/1.5 monospace;
+      color: inherit;
+      background: #121e2e;
+      border: 1px solid #293b50;
+      border-radius: 6px;
+      padding: 9px 13px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #e7ad59;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    #run {
+      color: #091221;
+      background: #ffbf69;
+      font-weight: bold;
+    }
+    textarea {
+      width: 100%;
+      resize: vertical;
+    }
+    #src {
+      margin: 8px 0;
+    }
+    #events {
+      display: block;
+      margin: 8px 0;
+    }
+    summary {
+      color: #9bb6d3;
+      cursor: pointer;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 315px;
+      border: 1px solid #27384b;
+      margin: 16px 0;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    section {
+      position: relative;
+      background: radial-gradient(#243245 0.7px, transparent 1px) 0 0/19px 19px;
+    }
+    svg {
+      width: 100%;
+      height: 52vh;
+      min-height: 360px;
+      display: block;
+    }
+    aside {
+      padding: 17px;
+      min-width: 0;
+      background: #0e1927;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      overflow: auto;
+      max-height: 17vh;
+      color: #9dd5ca;
+      font: 13px/1.55 monospace;
+    }
+    #err {
+      color: #ff91a5;
+    }
+    #metrics {
+      position: absolute;
+      top: 10px;
+      left: 15px;
+      color: #ffcb77;
+    }
+    #state {
+      margin-left: auto;
+    }
+    circle {
+      cursor: pointer;
+    }
+    circle:hover {
+      stroke: white;
+    }
+    @media (max-width: 800px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      svg {
+        height: 38vh;
+      }
+    }
+    aside {
+      max-height: max(52vh, 360px);
+      overflow: auto;
+    }
+    pre {
+      max-height: 12vh;
+    }
+    svg text {
+      paint-order: stroke;
+      stroke: #0a1018;
+      stroke-width: 4px;
+    }
+  </style>
+  <header><b>SWARM / CORE</b><small id="info"></small></header>
+  <div class="row">
+    <select aria-label="加载拓扑示例" id="topologies">
+      <option value="">加载拓扑示例…</option>
+    </select>
+    <button id="demo">协作示例</button><button id="review">评审示例</button
+    ><button id="plan">编译</button><button id="run">执行</button>
+  </div>
+  <p id="guide" aria-live="polite"></p>
+  <textarea id="src" rows="2" aria-label="源码">
+/swarm 开发图书馆预约系统</textarea>
+  <details>
+    <summary>输入事件 JSON</summary>
+    <textarea id="events" rows="5" aria-label="事件">[]</textarea>
+  </details>
+  <div id="err" role="alert"></div>
+  <main>
+    <section>
+      <div id="metrics"></div>
+      <svg viewBox="-440 -315 880 630"></svg>
+    </section>
+    <aside>
+      <label>公开结果</label>
+      <pre id="result"></pre>
+      <label>节点与输入</label>
+      <pre id="detail"></pre>
+      <label>最近事件</label>
+      <pre id="log"></pre>
+    </aside>
+  </main>
+  <footer>
+    <button id="pause">暂停</button><button id="resume">继续</button
+    ><button id="cancel">取消</button><button id="save">导出 JSON</button
+    ><small id="state"></small>
+  </footer>
+  <script type="module">
+    const $ = (s) => document.querySelector(s),
+      svg = $("svg");
+    let run,
+      selected,
+      busy = false;
+    async function api(op, data = {}) {
+      const res = await fetch("/", {
+        method: "POST",
+        headers: { "x-swarm": "__KEY__" },
+        body: JSON.stringify({ op, ...data }),
+      });
+      const v = await res.json();
+      if (!res.ok) throw Error(v.error);
+      return v;
+    }
+    function el(tag, attrs) {
+      const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) item.setAttribute(k, v);
+      svg.append(item);
+      return item;
+    }
+    function active() {
+      return ["running", "waiting", "open"].includes(run?.status);
+    }
+    function draw() {
+      const p = run.plan,
+        keys = Object.keys(p.nodes),
+        u = run.units || {},
+        pts = new Map();
+      const state = run.paused && active() ? "paused" : run.status;
+      $("#state").textContent = state + " · " + p.hash.slice(0, 10);
+      $("#metrics").textContent =
+        p.name +
+        " · " +
+        keys.length +
+        " 节点 · " +
+        Object.values(u).filter((x) => x.busy).length +
+        " 运行 · " +
+        (run.spent || 0) +
+        " 已计量";
+      $("#log").textContent = (run.log || [])
+        .slice(-12)
+        .reverse()
+        .map((e) =>
+          [e.seq, e.kind, e.name || e.from, e.error].filter(Boolean).join(" "),
+        )
+        .join("\n");
+      $("#result").textContent = JSON.stringify(
+        { outputs: run.outputs, events: run.events, pending: run.pending },
+        null,
+        2,
+      );
+      for (let k of ["plan", "run", "demo", "review", "topologies"])
+        $("#" + k).disabled = active();
+      $("#pause").disabled = !active() || run.paused;
+      $("#resume").disabled = !active() || !run.paused;
+      $("#cancel").disabled = !active();
+      svg.replaceChildren();
+      const depth = new Map(keys.map((k) => [k, 0]));
+      const edges = Object.entries(p.routes)
+        .flatMap(([a, ends]) =>
+          ends.map((b) => [a.split(".")[0], b.split(".")[0], a + " → " + b]),
+        )
+        .filter(([a, b]) => depth.has(a) && depth.has(b));
+      for (let i = 0; i < keys.length; i++) {
+        let changed = false;
+        for (const [a, b] of edges)
+          if (depth.get(b) <= depth.get(a)) {
+            depth.set(b, depth.get(a) + 1);
+            changed = true;
+          }
+        if (!changed) break;
+      }
+      const max = Math.max(0, ...depth.values());
+      keys.forEach((k, i) => {
+        const d = depth.get(k),
+          col = keys.filter((x) => depth.get(x) === d),
+          j = col.indexOf(k);
+        const theta = (2 * Math.PI * i) / keys.length;
+        pts.set(
+          k,
+          max >= keys.length || max > 7
+            ? [352 * Math.cos(theta), 234 * Math.sin(theta)]
+            : [
+                (d - max / 2) * Math.min(280, 660 / Math.max(1, max)),
+                (j - (col.length - 1) / 2) * Math.min(80, 470 / col.length),
+              ],
+        );
+      });
+      for (const [a, b, hint] of edges) {
+        const [x1, y1] = pts.get(a),
+          [x2, y2] = pts.get(b);
+        const l = el("line", {
+          x1,
+          y1,
+          x2,
+          y2,
+          stroke: [a, b].includes(selected) ? "#f7b560" : "#547699",
+          "stroke-width": 2,
+        });
+        const title = document.createElementNS(svg.namespaceURI, "title");
+        title.textContent = hint;
+        l.append(title);
+      }
+      keys.forEach((k) => {
+        const [cx, cy] = pts.get(k);
+        const dot = el("circle", {
+          cx,
+          cy,
+          r: keys.length > 40 ? 5 : 11,
+          fill: u[k]?.busy ? "#ffbc59" : u[k]?.provider ? "#58e4b4" : "#839fca",
+          stroke: selected === k ? "white" : "#243b52",
+          "stroke-width": 3,
+        });
+        dot.onclick = () => {
+          selected = k;
+          draw();
+        };
+        if (keys.length < 32)
+          el("text", {
+            x: cx + 16,
+            y: cy + 5,
+            "font-size": 14,
+            fill: "#d6e4f5",
+          }).textContent = k.slice(-16);
+      });
+      $("#detail").textContent = JSON.stringify(
+        { id: selected, actor: p.nodes[selected]?.use, state: u[selected] },
+        null,
+        2,
+      );
+    }
+    async function act(op) {
+      if (busy) return;
+      busy = true;
+      try {
+        const start = ["run", "plan"].includes(op);
+        if (op !== "status") $("#err").textContent = "";
+        run = await api(
+          op,
+          start
+            ? {
+                source: $("#src").value,
+                events: op === "run" ? JSON.parse($("#events").value) : [],
+              }
+            : { id: run?.id },
+        );
+        if (start) {
+          selected = Object.keys(run.plan.nodes)[0];
+          history.replaceState(
+            null,
+            "",
+            run.id ? "#" + encodeURIComponent(run.id) : "/",
+          );
+        }
+        if (!selected) selected = Object.keys(run.plan.nodes)[0];
+        draw();
+      } catch (e) {
+        $("#err").textContent = e.message;
+      } finally {
+        busy = false;
+      }
+    }
+    const info = await api("info");
+    const picker = $("#topologies");
+    for (const item of info.examples)
+      picker.add(new Option(item.family + " / " + item.name, item.name));
+    picker.onchange = () => {
+      const item = info.examples.find((x) => x.name === picker.value);
+      if (!item) return clearGuide();
+      $("#guide").textContent = [item.effect, item.behavior, item.limit]
+        .filter(Boolean)
+        .join(" ");
+      $("#src").value = JSON.stringify(item.source);
+      $("#events").value = JSON.stringify(item.events, null, 2);
+      act("plan");
+    };
+    function clearGuide() {
+      picker.value = "";
+      $("#guide").textContent = "";
+    }
+    $("#src").oninput = clearGuide;
+    $("#info").textContent = info.pool + " · " + info.slots + " 槽";
+    for (const k of ["run", "plan", "pause", "resume", "cancel"])
+      $("#" + k).onclick = () => act(k);
+    $("#save").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(run, null, 2)]));
+      a.download = "run.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    $("#review").onclick = () => {
+      clearGuide();
+      $("#src").value = info.review;
+      $("#events").value = info.votes;
+      act("plan");
+    };
+    $("#demo").onclick = () => {
+      clearGuide();
+      $("#src").value = "/swarm 开发图书馆预约系统";
+      $("#events").value = "[]";
+      act("plan");
+    };
+    if (location.hash) {
+      run = { id: decodeURIComponent(location.hash.slice(1)) };
+      $("#src").value = "";
+      $("#src").placeholder = "查看已启动的运行。另开任务请先填入源码。";
+      await act("status");
+    } else await act("plan");
+    setInterval(() => {
+      if (active()) act("status");
+    }, 300);
+  </script>
+</html>
