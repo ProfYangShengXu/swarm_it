@@ -26,9 +26,12 @@ test("graph-level timeout becomes the default; an explicit actor timeout still w
 });
 
 test("graph-level timeout is validated", () => {
-  for (const bad of [0, -1, 1.5, "60000", MAX_TIMEOUT + 1])
+  for (const bad of [null, 0, -1, 1.5, "60000", MAX_TIMEOUT + 1])
     assert.throws(() => compile(graph({ timeout: bad })), /bad timeout/);
-  assert.throws(() => compile(graph({ timeout: MAX_TIMEOUT + 1 })), /bad timeout/);
+  assert.throws(
+    () => compile(graph({ timeout: MAX_TIMEOUT + 1 })),
+    /bad timeout/,
+  );
 });
 
 test("nested graphs may not set their own timeout default", () => {
@@ -50,9 +53,28 @@ test("graph-level timeout aborts a slow actor at runtime", async () => {
   assert.ok(s.log.some((x) => x.error === "timeout"));
 });
 
-test("legacy SwarmLang programs use the same default timeout", () => {
-  const src = 'swarm X {\n objective "x"\n task a sum "1 2"\n deliver "d"\n}';
-  assert.equal(compile(src).nodes.a.timeout, DEFAULT_TIMEOUT);
-  const explicit = src.replace(" task", " timeout 12345\n task");
-  assert.equal(compile(explicit).nodes.a.timeout, 12345);
+test("SwarmLang and JSON templates share defaults and overrides", () => {
+  assert.equal(compile("chain()").nodes.n0.timeout, DEFAULT_TIMEOUT);
+  assert.equal(
+    compile('with({"timeout":12345},chain())').nodes.n0.timeout,
+    12345,
+  );
+  assert.equal(
+    compile({ template: "chain", timeout: MAX_TIMEOUT }).nodes.n0.timeout,
+    MAX_TIMEOUT,
+  );
+});
+test("root timeout reaches seven actors through algebra and cannot be reset by a block", () => {
+  const p = compile(
+    'with({"timeout":1500000}, seq(chain(depth=3),chain(depth=4)))',
+  );
+  assert.equal(Object.keys(p.nodes).length, 7);
+  assert.ok(Object.values(p.nodes).every((a) => a.timeout === 1500000));
+  assert.throws(
+    () =>
+      compile({
+        algebra: { op: "block", graph: { template: "chain", timeout: 1 } },
+      }),
+    /resource limits belong to root graph/,
+  );
 });

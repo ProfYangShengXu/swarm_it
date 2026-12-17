@@ -48,9 +48,33 @@ export function studio(runs, pool, slots, port) {
             pool: pool ? "外部执行池" : "内置程序 / 模拟模型",
             slots,
             examples: catalog().map(({ name }) => {
-              const { effect, limit, behavior, source, events, family } =
-                describe(name);
-              return { name, effect, limit, behavior, source, events, family };
+              const {
+                effect,
+                limit,
+                behavior,
+                swarmlang,
+                events,
+                family,
+                title,
+                when,
+                flow,
+                alternative,
+                defaultExample,
+              } = describe(name);
+              return {
+                name,
+                effect,
+                limit,
+                behavior,
+                swarmlang,
+                events,
+                family,
+                title,
+                when,
+                flow,
+                alternative,
+                defaultExample,
+              };
             }),
             review: read("../examples/review.json"),
             votes: read("../examples/votes.json"),

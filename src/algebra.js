@@ -219,6 +219,7 @@ export function algebraPass(doc, validate) {
     "budget",
     "capacity",
     "maxSteps",
+    "timeout",
   ]);
   const { algebra, ...options } = doc;
   const t = analyze(algebra, validate, { terms: 0 });

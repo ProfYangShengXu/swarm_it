@@ -1,6 +1,6 @@
-# 拓扑选择与执行手册 · 0.4
+# 拓扑选择与执行手册 · 0.5
 
-先按数据如何到达、谁必须等待谁、何时可以发布结果来选。5 个代数算子负责组合，18 个标准模板生成普通 Actor 和 Channel。旧版文本任务仍使用原来的规划器，新增模板需要显式选择。
+先按数据如何到达、谁必须等待谁、何时可以发布结果来选。5 个代数算子负责组合，18 个标准模板生成普通 Actor 和 Channel。在 [选型卡](CARDS.md) 中查看可直接执行的 SwarmLang 和配套投递。
 
 ## 先查语义，再拿例子试跑
 
@@ -16,7 +16,7 @@ node lab/catalog.js
 
 最后一条实际执行 23 个默认例子，打印输入、固定结果和公开事件。CLI 可在名称后追加参数文件，如内容为 `{"width":5}` 的 params.json。详情中 effect 表示连接或执行效果，limit 给出代价与限制，source 是可编译源码，events 是示例投递。模板还返回 behavior、参数范围、实际端口、节点数、含边界的通道数及展开图。代数算子的接口取决于操作数，用 explain 看具体计划。查目录和编译均不会调用 Provider。
 
-- **MCP** 调 `swarm_topologies({})`，再传 `{"name":"quorum","params":{"width":5,"threshold":3}}`。取返回体的 source 进行 JSON.stringify，交给 swarm_plan 或 swarm_run 的 source 字段。逐条用 swarm_send 投递 events 的 [port,value,delivery]，携带此次 run 的 id。用 swarm_control 的 close 结束输入，轮询 swarm_status 并用 swarm_result 读取 outputs 和 events。
+- **MCP** 调 `swarm_topologies({})`，再传 `{"name":"quorum","params":{"width":5,"threshold":3}}`。取返回体的 swarmlang 原文，或将 source 进行 JSON.stringify，交给 swarm_plan 或 swarm_run 的 source 字段。逐条用 swarm_send 投递 events 的 [port,value,delivery]，携带此次 run 的 id。用 swarm_control 的 close 结束输入，轮询 swarm_status 并用 swarm_result 读取 outputs 和 events。
 - **Studio** 运行 `node src/cli.js studio --port 0`，在“加载拓扑示例”中选择算子，查看说明和连线，展开“输入事件 JSON”后可改值再执行。改模板宽度时同步更新投递端口。
 - **SDK** 从 src/index.js 导入 catalog、describe、topology。前两者与 CLI 同名查询对应，topology(name,params) 只返回原生图。参数错误在构图阶段抛出。用 capabilities(source) 获取内置处理器，交给 Run。需要自己的行为时在展开图上替换目标 Actor 的 use，再绑定同端口契约的处理器。外部副作用和重试按 [运行契约](CONTRACT.md) 声明。
 
@@ -86,4 +86,4 @@ node src/cli.js run examples/experts.json --input examples/brief.json --agents e
 |roundRobin|依次把 0、1、2、3 分给 n0、n1、n2、n0，result 事件带 lane 与 data|无动态负载均衡，返回可能乱序|
 |feedback|固定种子 1 启动，逐轮 +1，trace 依次为 2、3、4，最后 x=4|内置步进器仅演示有界回路。启动加轮数受 maxSteps 限制|
 
-事件入口不提供可信身份。若要做审批，应在上游鉴权和校验意见，在下游单独实现业务决策。事件输出可在关闭前产生，整个 Run 的完成仍需关闭入口并排空工作。展开图节点数不等于模型调用数，单个事件 Actor 可多次激活。
+事件入口不提供可信身份。若要做审批，应在上游鉴权和校验意见，在下游单独实现业务决策。事件输出可在关闭前产生，有事件输入的 Run 需要关闭入口并排空工作，固定输入图可能自动完成。展开图节点数不等于模型调用数，单个事件 Actor 可多次激活。

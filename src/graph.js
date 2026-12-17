@@ -1,6 +1,6 @@
 import { expand } from "./topology.js";
 import { createHash } from "node:crypto";
-import { compile as legacy } from "./legacy.js";
+import { parseSwarm } from "./language.js";
 import { algebraPass } from "./algebra.js";
 import { DEFAULT_TIMEOUT, MAX_TIMEOUT } from "./limits.js";
 export function check(ok, why) {
@@ -51,45 +51,12 @@ function list(l) {
   check(Array.isArray(l) && l.every(id), "invalid capabilities");
   return l;
 }
-export function lower(source) {
-  const p = legacy(source),
-    actors = {},
-    channels = [],
-    outputs = {};
-  for (const n of p.nodes) {
-    const inputs = Object.fromEntries(
-      n.deps.map((d, i) => ["d" + i, "value:string"]),
-    );
-    actors[n.id] = {
-      use: "agent",
-      inputs,
-      outputs: { result: "value:string" },
-      config: { ...n, objective: p.objective, deliver: p.deliver },
-      timeout: p.timeout,
-      retry: p.retry,
-    };
-    n.deps.forEach((d, i) => channels.push([d + ".result", n.id + ".d" + i]));
-    if (p.outputs.includes(n.id)) {
-      outputs[n.id] = "value:string";
-      channels.push([n.id + ".result", "out." + n.id]);
-    }
-  }
-  return {
-    name: p.name,
-    actors,
-    channels,
-    outputs,
-    parallel: p.parallel ?? 8,
-    budget: p.tokens,
-    topology: p.shape,
-  };
-}
 function decode(input) {
   return expand(
     typeof input === "string"
       ? input.trimStart().startsWith("{")
         ? JSON.parse(input.trimStart())
-        : lower(input)
+        : parseSwarm(input)
       : json(input),
   );
 }
@@ -135,7 +102,9 @@ function compileGraph(graph) {
     effects = new Set();
   let size = 0;
   // Graph-level default timeout: every actor without its own timeout uses it.
-  const defaultTimeout = graph.timeout ?? DEFAULT_TIMEOUT;
+  const defaultTimeout = own(graph, "timeout")
+    ? graph.timeout
+    : DEFAULT_TIMEOUT;
   check(
     Number.isSafeInteger(defaultTimeout) &&
       defaultTimeout > 0 &&
@@ -234,7 +203,7 @@ function compileGraph(graph) {
         );
         list(a.effects ?? []).forEach((x) => effects.add(x));
         list(a.needs ?? []);
-        const t = a.timeout ?? defaultTimeout;
+        const t = own(a, "timeout") ? a.timeout : defaultTimeout;
         check(
           Number.isSafeInteger(t) && t > 0 && t <= MAX_TIMEOUT,
           "bad timeout",

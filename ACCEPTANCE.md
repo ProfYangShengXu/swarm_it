@@ -1,4 +1,6 @@
-# 独立验收任务 ｜ Swarm Core 0.4.0
+# 独立验收任务 ｜ Swarm Core 0.5.0
+
+另查 [二级拓扑卡片](CARDS.md) 和 [语言入口](SWARMLANG.md)。任选模板修改参数，将相同表达式分别提交给 CLI 和 MCP，比对哈希、节点、输出以及事件。给根设 timeout=1500000，检查七个节点的继承、单节点覆盖和子图拒绝。旧语法必须给出迁移提示。
 
 新增 [拓扑库](TOPOLOGIES.md) 验收。检查 operators.out 与 samples.out 的 23 个条目，独立选两个流向不同的模板，先根据公开说明预测端口、结果、路径和失败条件，再自造输入验证。用 Studio 加载 ring，改变 TTL 观察 expired。用 MCP 查询 swarm_topologies，验证 source 能直接序列化提交。另用自己的 Provider 替换一个数据流节点，核对实际派发。记录与文档不符或无法从公开接口判断之处。
 
@@ -17,7 +19,7 @@ node accept.js --browser
 
 最后一条默认用已安装的 Microsoft Edge。Chrome 用户可在 PowerShell 先运行 `$env:SWARM_BROWSER='chrome'`。没有这两种浏览器时运行 `node accept.js`，并将浏览器标记为未验。无需下载浏览器。脚本每次新建 evidence- 开头的目录，打印确切路径。失败也会尽量保留证据。
 
-**通过判据**　命令退出码 0，summary.json 中 status 为 PASS，完整验收还需 browser 为 PASS。tests.out 应有 63 项通过、0 失败、0 跳过。脚本输出 incomplete 和 conflict 的 exit 1 为预期拒绝。其余子命令应返回 0。若脚本未完成，检查对应名称的 .out 和 .err。不能用压缩包外的旧报告替代重跑。
+**通过判据**　命令退出码 0，summary.json 中 status 为 PASS，完整验收还需 browser 为 PASS。tests.out 应有 74 项通过、0 失败、0 跳过。脚本输出 incomplete 和 conflict 的 exit 1 为预期拒绝。其余子命令应返回 0。若脚本未完成，检查对应名称的 .out 和 .err。不能用压缩包外的旧报告替代重跑。
 
 ## 2　检查原始证据，不能只看绿灯
 

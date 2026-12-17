@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import {
   Run,
+  languageGuide,
   catalog,
   describe,
   compile,
@@ -38,7 +39,7 @@ try {
     open = flag("open");
   if (!command || command === "help" || command === "--help") {
     console.log(
-      "node src/cli.js topologies [NAME [params.json]]\nnode src/cli.js compile|explain|run FILE [--input events.json] [--db state.db --id key] [--resume] [--open] [--out result.json] [--agents pool.json] [--slots N]\nnode src/cli.js compare LEFT RIGHT\nnode src/cli.js inspect --db state.db --id key\nnode src/cli.js mcp [--agents pool.json]\nnode src/cli.js studio [--port 7788]",
+      "node src/cli.js language\nnode src/cli.js topologies [NAME [params.json]]\nnode src/cli.js compile|explain|run FILE [--input events.json] [--db state.db --id key] [--resume] [--open] [--out result.json] [--agents pool.json] [--slots N]\nnode src/cli.js compare LEFT RIGHT\nnode src/cli.js inspect --db state.db --id key\nnode src/cli.js mcp [--agents pool.json]\nnode src/cli.js studio [--port 7788]",
     );
   } else if (command === "mcp")
     await (await import("./mcp.js")).serve(pool, slots);
@@ -54,7 +55,8 @@ try {
     if (db) check(id, "--db requires --id");
     check(!resume || db, "--resume requires --db");
     let result;
-    if (command === "topologies")
+    if (command === "language") result = languageGuide;
+    else if (command === "topologies")
       result = args.length
         ? describe(args[0], args[1] ? JSON.parse(read(args[1])) : {})
         : catalog();
@@ -66,9 +68,8 @@ try {
       result = SQLiteStore.inspect(db, id);
       check(result, "missing run");
     } else {
-      check(["run", "compile", "/swarm"].includes(command), "unknown command");
-      const src =
-        command === "/swarm" ? [command, ...args].join(" ") : read(args[0]);
+      check(["run", "compile"].includes(command), "unknown command");
+      const src = read(args[0]);
       const plan = compile(src);
       if (command === "compile") result = plan;
       else {

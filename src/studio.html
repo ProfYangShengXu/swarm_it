@@ -144,6 +144,26 @@
       stroke: #0a1018;
       stroke-width: 4px;
     }
+    #guide:empty {
+      display: none;
+    }
+    #guide {
+      padding: 14px 18px;
+      border-left: 3px solid #51d9c4;
+      background: #101d2b;
+      line-height: 1.65;
+      color: #cadaed;
+    }
+    #guide strong {
+      display: block;
+      color: #80e5d5;
+    }
+    #guide span {
+      display: block;
+    }
+    #guide span:last-child {
+      color: #eac289;
+    }
   </style>
   <header><b>SWARM / CORE</b><small id="info"></small></header>
   <div class="row">
@@ -154,8 +174,7 @@
     ><button id="plan">编译</button><button id="run">执行</button>
   </div>
   <p id="guide" aria-live="polite"></p>
-  <textarea id="src" rows="2" aria-label="源码">
-/swarm 开发图书馆预约系统</textarea>
+  <textarea id="src" rows="3" aria-label="源码"></textarea>
   <details>
     <summary>输入事件 JSON</summary>
     <textarea id="events" rows="5" aria-label="事件">[]</textarea>
@@ -345,16 +364,33 @@
       }
     }
     const info = await api("info");
+    const demoSource =
+      'forkJoin(width=3, roles={"worker":{"skill":"review","prompt":"独立评审方案"},"combine":{"skill":"merge","prompt":"汇总评审意见"}})';
+    const demoInput = JSON.stringify([["x", "图书馆预约系统方案", "brief-1"]]);
     const picker = $("#topologies");
     for (const item of info.examples)
-      picker.add(new Option(item.family + " / " + item.name, item.name));
+      picker.add(
+        new Option((item.title || "组合算子") + " · " + item.name, item.name),
+      );
     picker.onchange = () => {
       const item = info.examples.find((x) => x.name === picker.value);
       if (!item) return clearGuide();
-      $("#guide").textContent = [item.effect, item.behavior, item.limit]
-        .filter(Boolean)
-        .join(" ");
-      $("#src").value = JSON.stringify(item.source);
+      $("#guide").replaceChildren();
+      for (const [i, line] of [
+        item.flow || item.name,
+        item.when,
+        item.effect,
+        item.behavior,
+        item.defaultExample && "默认示例 · " + item.defaultExample,
+        item.alternative,
+        item.limit,
+      ].entries()) {
+        if (!line) continue;
+        const row = document.createElement(i === 0 ? "strong" : "span");
+        row.textContent = line;
+        $("#guide").append(row);
+      }
+      $("#src").value = item.swarmlang;
       $("#events").value = JSON.stringify(item.events, null, 2);
       act("plan");
     };
@@ -363,6 +399,7 @@
       $("#guide").textContent = "";
     }
     $("#src").oninput = clearGuide;
+    $("#events").oninput = clearGuide;
     $("#info").textContent = info.pool + " · " + info.slots + " 槽";
     for (const k of ["run", "plan", "pause", "resume", "cancel"])
       $("#" + k).onclick = () => act(k);
@@ -381,8 +418,8 @@
     };
     $("#demo").onclick = () => {
       clearGuide();
-      $("#src").value = "/swarm 开发图书馆预约系统";
-      $("#events").value = "[]";
+      $("#src").value = demoSource;
+      $("#events").value = demoInput;
       act("plan");
     };
     if (location.hash) {
@@ -390,7 +427,11 @@
       $("#src").value = "";
       $("#src").placeholder = "查看已启动的运行。另开任务请先填入源码。";
       await act("status");
-    } else await act("plan");
+    } else {
+      $("#src").value = demoSource;
+      $("#events").value = demoInput;
+      await act("plan");
+    }
     setInterval(() => {
       if (active()) act("status");
     }, 300);

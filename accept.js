@@ -55,6 +55,12 @@ const cli = (label, args, exit = 0) =>
 console.log("Evidence:", dest);
 try {
   run("tests", ["--test", "test/*.test.js"]);
+  const syntax = cli("language", ["language"]);
+  assert.ok(syntax.composition.includes("seq"));
+  assert.equal(
+    Object.keys(cli("panel", ["compile", "examples/panel.swarm"]).nodes).length,
+    4,
+  );
   assert.equal(JSON.parse(run("samples", ["lab/catalog.js"])).length, 23);
   assert.equal(cli("operators", ["topologies"]).length, 23);
   const detail = cli("mapReduce", ["topologies", "mapReduce"]);

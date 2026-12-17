@@ -1,4 +1,5 @@
 import test from "node:test";
+import { Run, capabilities } from "../src/index.js";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -14,7 +15,7 @@ const cli = (...args) =>
       timeout: 10000,
     }),
   );
-test("legacy adapter runs four actual child processes with attribution", () => {
+test("SwarmLang graph runs four actual child processes with attribution", () => {
   const s = cli(
     "run",
     "examples/report.swarm",
@@ -75,6 +76,58 @@ test("MCP stdio opens, receives, closes and reports graph through SDK", async ()
       arguments: { name: "mesh", params: { size: 4 } },
     });
     assert.equal(JSON.parse(info.content[0].text).actors, 4);
+    assert.match(
+      (await call("topologies", { guide: true })).composition,
+      /seq/,
+    );
+    const inherited = await call("plan", {
+      source: 'with({"timeout":1500000},seq(chain(depth=3),chain(depth=4)))',
+    });
+    assert.equal(Object.keys(inherited.nodes).length, 7);
+    assert.ok(
+      Object.values(inherited.nodes).every((n) => n.timeout === 1500000),
+    );
+    const names = await call("topologies", {});
+    assert.equal(names.length, 23);
+    for (const { name } of names) {
+      const item = await call("topologies", { name });
+      const source = item.swarmlang;
+      assert.equal(
+        (await call("plan", { source, compareTo: JSON.stringify(item.source) }))
+          .samePlan,
+        true,
+        name,
+      );
+      const { id } = await call("run", { source });
+      for (const [port, value, delivery] of item.events)
+        await call("send", { id, port, value, delivery });
+      await call("control", { id, action: "close" });
+      for (
+        let i = 0;
+        i < 50 && (await call("status", { id })).status !== "done";
+        i++
+      )
+        await wait(10);
+      const done = await call("result", { id });
+      assert.equal(done.status, "done", name);
+      const direct = new Run(item.source, capabilities(item.source));
+      for (const event of item.events) direct.send(...event);
+      direct.closeInputs();
+      const reference = await direct.drain();
+      assert.deepEqual(done.outputs, reference.outputs, name);
+      const publicData = (s) =>
+        s.events.map(({ port, data }) => JSON.stringify([port, data])).sort();
+      assert.deepEqual(publicData(done), publicData(reference), name);
+      if (name === "quorum") assert.equal(done.outputs.result.votes.length, 2);
+      if (name === "ring")
+        assert.deepEqual(done.events[0].data.path, [
+          "n0",
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+        ]);
+    }
     const plan = await call("plan", { source });
     const algebra = readFileSync("examples/algebra.json", "utf8");
     const explained = await call("plan", { source: algebra, explain: true });

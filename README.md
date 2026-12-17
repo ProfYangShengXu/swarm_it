@@ -1,8 +1,10 @@
-# Swarm Core 0.4.0 ｜ 单机参考实现
+# Swarm Core 0.5.0 ｜ 单机参考实现
 
-先看 [拓扑选择与执行手册](TOPOLOGIES.md)。运行 `node src/cli.js topologies` 查询 5 个代数算子和 18 个标准模板。运行 `node src/cli.js topologies ring` 查看说明、限制、示例与实际连线。MCP 提供 swarm_topologies，Studio 提供拓扑示例菜单。组合与正规化见 [拓扑代数](ALGEBRA.md)。
+先看 [18 个二级拓扑怎么选](CARDS.md) 和 [SwarmLang 与 MCP 共用语法](SWARMLANG.md)。旧文本迁移见语法文档末尾。
 
-从 [独立验收任务](ACCEPTANCE.md) 开始。无需了解原始聊天。开发接入见 [运行契约](CONTRACT.md)，设计对照与未覆盖项见 [证据矩阵](COVERAGE.md)。本包独立于旧版，保留旧文本语言到新图的转换。版本号对应设计阶段。
+再看 [拓扑选择与执行手册](TOPOLOGIES.md)。运行 `node src/cli.js topologies` 查询 5 个代数算子和 18 个标准模板。运行 `node src/cli.js topologies ring` 查看说明、限制、示例与实际连线。MCP 提供 swarm_topologies，Studio 提供拓扑示例菜单。组合与正规化见 [拓扑代数](ALGEBRA.md)。
+
+从 [独立验收任务](ACCEPTANCE.md) 开始。无需了解原始聊天。开发接入见 [运行契约](CONTRACT.md)，设计对照与未覆盖项见 [证据矩阵](COVERAGE.md)。
 
 ## 快速运行
 
@@ -31,7 +33,7 @@ node src/cli.js studio --port 0
 |src/run.js|Run、任务尝试、原子提交、取消、暂停、接管与责任移交|
 |src/store.js|SQLite 快照、版本比较写入、只读检查|
 |src/library.js、resources.js|收集与决策、进程适配、独立席位示例、可撤销内存读取句柄|
-|src/legacy.js、providers.js|旧 .swarm 文本和模型、进程 Provider 适配|
+|src/language.js、providers.js|SwarmLang 表达式和模型、进程 Provider 适配|
 |src/mcp.js、studio.js、studio.html|stdio MCP、本机运行视图、导出|
 |lab、test、accept.js|业务替身、故障注入、微基准和外部验收入口|
 
@@ -39,7 +41,7 @@ node src/cli.js studio --port 0
 
 配置 stdio 命令 node，参数使用本包中 src/cli.js 的绝对路径和 mcp。可追加 --agents 和受信任的执行池配置绝对路径。不要把密钥放进图或导出物。
 
-1. swarm_plan 接收 source 字符串，内容为图、模板或代数 JSON、旧文本或 /swarm 加目标。可先用 swarm_topologies 查询算子再提交 source。
+1. swarm_plan 接收 source 字符串，内容为SwarmLang 表达式或图、模板、代数 JSON。可先用 swarm_topologies 查询算子再提交 source。
 2. swarm_run 接收 source 和可选 id，返回运行身份和本地 Studio 链接。相同 id 与计划摘要复用当前进程内运行，异图冲突。没有指定外部池时，agent 角色默认 DEMO。
 3. swarm_send 传 id、port、value、delivery。重试须复用同一 delivery 和相同载荷。
 4. swarm_control 传 id 与 action。pause 暂停新派发，resume 恢复，close 关闭输入，cancel 撤销未完成提交资格。

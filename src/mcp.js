@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import {
   Run,
+  languageGuide,
   catalog,
   describe,
   compile,
@@ -14,7 +15,7 @@ import {
 import { studio } from "./studio.js";
 import { once } from "node:events";
 export async function serve(pool, slots) {
-  const server = new McpServer({ name: "swarm-core", version: "0.4.0" });
+  const server = new McpServer({ name: "swarm-core", version: "0.5.0" });
   const runs = new Map(),
     id = z.string().min(1).max(128),
     source = z.string().max(64000);
@@ -46,9 +47,17 @@ export async function serve(pool, slots) {
   }
   tool(
     "topologies",
-    "List topology operators with effects and limitations. Pass name for parameters, example source, ports and expanded template wiring. JSON.stringify(source) for swarm_plan or swarm_run.",
-    { name: id.optional(), params: z.record(z.string(), z.json()).optional() },
-    ({ name, params }) => {
+    "Choose a topology by task, data flow and alternatives. Use guide=true for SwarmLang syntax, or name for runnable swarmlang, example events and wiring. Pass swarmlang unchanged to swarm_plan and swarm_run.",
+    {
+      name: id.optional(),
+      params: z.record(z.string(), z.json()).optional(),
+      guide: z.boolean().optional(),
+    },
+    ({ name, params, guide }) => {
+      if (guide) {
+        check(!name && !params, "guide cannot take name or params");
+        return languageGuide;
+      }
       check(name || !params, "params require name");
       return name ? describe(name, params) : catalog();
     },
@@ -66,7 +75,7 @@ export async function serve(pool, slots) {
   );
   tool(
     "run",
-    "Start one in-memory run. Use send for ingress, close to end input. Legacy agents default to demo.",
+    "Run SwarmLang or JSON in memory. Use send for ingress, close to end input. Agent roles default to demo without a pool.",
     { source, id: id.optional() },
     (a) => {
       const plan = compile(a.source);
@@ -150,9 +159,9 @@ export async function serve(pool, slots) {
           content: {
             type: "text",
             text:
-              "Use swarm_run with source " +
-              JSON.stringify("/swarm " + goal) +
-              " and check swarm_status and swarm_result. Identify demo results.",
+              "Goal " +
+              JSON.stringify(goal) +
+              ". Query swarm_topologies and inspect the chosen name. Check when, alternative and limit. Explain why the input shape and completion condition fit. Use guide=true for syntax. Adapt roles and inputs to the goal. Numeric defaults and relays cannot perform model work. Pass identical SwarmLang to swarm_plan and swarm_run. Send real inputs with swarm_send, close with swarm_control, check swarm_status and swarm_result. Identify demo results.",
           },
         },
       ],

@@ -1,0 +1,9 @@
+# 三位独立评审，一位主编统一汇总
+with({"parallel": 2}, seq(
+  fanOut(width=3, roles={
+    "n0": {"skill":"review", "prompt":"检查需求覆盖"},
+    "n1": {"skill":"review", "prompt":"检查维护成本"},
+    "n2": {"skill":"review", "prompt":"检查测试缺口"}
+  }),
+  fanIn(width=3, roles={"combine":{"skill":"merge","prompt":"合并意见，列出分歧"}})
+))

@@ -67,6 +67,8 @@ try {
   await page.selectOption("#topologies", "ring");
   await state("preview");
   assert.match(await page.locator("#guide").textContent(), /TTL/);
+  assert.match(await page.locator("#guide").textContent(), /chain/);
+  assert.equal(await page.inputValue("#src"), "ring(size=5)");
   await page.click("#run");
   await state("done");
   assert.match(await page.locator("#result").textContent(), /received/);

@@ -1,3 +1,5 @@
+import { decision } from "./guide.js";
+import { formatSwarm } from "./language.js";
 // All constructors lower to ordinary graphs. No scheduler hooks.
 const defs = new Map();
 function define(family, name, params, effect, limit) {
@@ -172,6 +174,7 @@ export function catalog() {
     ...Array.from(defs.values(), ({ name, family, effect, limit }) => ({
       name,
       family,
+      ...decision(name),
       effect,
       limit,
     })),
@@ -406,12 +409,25 @@ export function expand(doc) {
   const { template, params, ...rest } = doc;
   for (const k of Object.keys(rest))
     ensure(
-      ["name", "parallel", "capacity", "maxSteps", "budget"].includes(k),
+      [
+        "name",
+        "parallel",
+        "capacity",
+        "maxSteps",
+        "budget",
+        "timeout",
+      ].includes(k),
       "invalid template field " + k,
     );
   return { ...topology(template, params), ...rest };
 }
 export function describe(name, params = {}) {
+  const item = details(name, params);
+  const card = decision(name);
+  if (Object.keys(params).length) delete card.defaultExample;
+  return { ...card, swarmlang: formatSwarm(item.source), ...item };
+}
+function details(name, params) {
   if (Object.hasOwn(ops, name)) {
     ensure(
       dict(params) && !Object.keys(params).length,

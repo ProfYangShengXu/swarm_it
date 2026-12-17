@@ -1,6 +1,6 @@
+import { DEFAULT_TIMEOUT } from "./limits.js";
 import { randomUUID } from "node:crypto";
 import { check, compile, digest, fixed, json, own, validate } from "./graph.js";
-import { DEFAULT_TIMEOUT } from "./limits.js";
 const values = Object.values,
   entries = Object.entries;
 function freeze(obj) {
@@ -263,6 +263,8 @@ export class Run {
     });
   }
   closeInputs() {
+    // Fixed-input graphs can finish between the last send and the close RPC.
+    if (this.#s.closed || this.#s.status === "done") return;
     this.#tx((s) => {
       this.#active(s);
       s.closed = true;

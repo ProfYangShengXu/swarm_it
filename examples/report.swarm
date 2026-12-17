@@ -1,12 +1,100 @@
-swarm Report {
-  objective "汇总两组订单并验证金额"
-  parallel 2
-  retry 1
-  timeout 10000
-  tokens 100
-  task east sum "12 15 3"
-  task west sum "16 9"
-  task total merge "合计" after east west
-  task check verify "55" after total
-  deliver "通过校验的总额"
-}
+graph({
+  "name": "Report",
+  "actors": {
+    "east": {
+      "use": "agent",
+      "inputs": {},
+      "outputs": {
+        "result": "value:string"
+      },
+      "config": {
+        "skill": "sum",
+        "prompt": "12 15 3",
+        "deps": [],
+        "objective": "汇总两组订单并验证金额",
+        "deliver": "通过校验的总额"
+      },
+      "retry": 1
+    },
+    "west": {
+      "use": "agent",
+      "inputs": {},
+      "outputs": {
+        "result": "value:string"
+      },
+      "config": {
+        "skill": "sum",
+        "prompt": "16 9",
+        "deps": [],
+        "objective": "汇总两组订单并验证金额",
+        "deliver": "通过校验的总额"
+      },
+      "retry": 1
+    },
+    "total": {
+      "use": "agent",
+      "inputs": {
+        "d0": "value:string",
+        "d1": "value:string"
+      },
+      "outputs": {
+        "result": "value:string"
+      },
+      "config": {
+        "skill": "merge",
+        "prompt": "合计",
+        "deps": [
+          "east",
+          "west"
+        ],
+        "objective": "汇总两组订单并验证金额",
+        "deliver": "通过校验的总额"
+      },
+      "retry": 1
+    },
+    "check": {
+      "use": "agent",
+      "inputs": {
+        "d0": "value:string"
+      },
+      "outputs": {
+        "result": "value:string"
+      },
+      "config": {
+        "skill": "verify",
+        "prompt": "55",
+        "deps": [
+          "total"
+        ],
+        "objective": "汇总两组订单并验证金额",
+        "deliver": "通过校验的总额"
+      },
+      "retry": 1
+    }
+  },
+  "channels": [
+    [
+      "east.result",
+      "total.d0"
+    ],
+    [
+      "west.result",
+      "total.d1"
+    ],
+    [
+      "total.result",
+      "check.d0"
+    ],
+    [
+      "check.result",
+      "out.check"
+    ]
+  ],
+  "outputs": {
+    "check": "value:string"
+  },
+  "timeout": 10000,
+  "parallel": 2,
+  "budget": 100,
+  "topology": "custom"
+})

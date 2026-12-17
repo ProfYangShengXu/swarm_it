@@ -1,5 +1,6 @@
-export * from "./graph.js";
 export * from "./limits.js";
+export * from "./graph.js";
+export { formatSwarm, parseSwarm, languageGuide } from "./language.js";
 export * from "./run.js";
 export * from "./store.js";
 export * from "./library.js";

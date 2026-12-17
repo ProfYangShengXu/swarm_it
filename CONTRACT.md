@@ -2,11 +2,11 @@
 
 ## 图和端口
 
-输入为 JSON 对象、JSON 字符串或旧版 .swarm 程序。原生格式示例见 examples/add.json、provider.json、review.json。逻辑图声明 inputs、outputs、actors、channels。名字以英文字母开头，只接受字母、数字、下划线、连字符，最长 64 个字符。in 与 out 保留给图边界，禁止 Object 原型上的成员名。子图实例只有 graph 一项，内部路径按实例名隔离。父图无法直接绑定内部端口。
+输入为 JSON 对象、JSON 字符串或SwarmLang 0.5 表达式。原生格式示例见 examples/add.json、provider.json、review.json。逻辑图声明 inputs、outputs、actors、channels。名字以英文字母开头，只接受字母、数字、下划线、连字符，最长 64 个字符。in 与 out 保留给图边界，禁止 Object 原型上的成员名。子图实例只有 graph 一项，内部路径按实例名隔离。父图无法直接绑定内部端口。
 
 端口是 value 或 event 加冒号及 number、string、boolean、object、json。object 不含数组，json 接受任意 JSON 值。通道是从 in.端口或节点.输出到节点.输入或 out.端口的有向二元组。固定值可通知事件接收者；事件要转换成固定值须经过显式收集 Actor。禁止事件直接填充固定值、必需端口悬空、多写入者、重复连线和固定输入硬环。运行时再次检查值类型。
 
-图可设 parallel、capacity、budget、maxSteps，仅根图设置，所有子实例共享。默认每个 Run 至多 8 并发，每个接收 Actor 邮箱 128 条消息，合计最多 4096 次派发。--slots 进一步限制每个 Run。不同 Run 没有共享的全局额度调度器。maxSteps 防止纯消息无限循环。子图深度最多 16，图和节点合计最多 1024，展开后路由目的地合计最多 65536。旧语法另有自身限制。
+图可设 parallel、capacity、budget、maxSteps、timeout，仅根图设置，所有子实例共享。默认每个 Run 至多 8 并发，每个接收 Actor 邮箱 128 条消息，合计最多 4096 次派发。--slots 进一步限制每个 Run。不同 Run 没有共享的全局额度调度器。maxSteps 防止纯消息无限循环。子图深度最多 16，图和节点合计最多 1024，展开后路由目的地合计最多 65536。
 
 ## 执行与交付
 
@@ -26,11 +26,11 @@ Actor 的 use 指向一个受信实现。普通函数视为可重复、零计费
 
 budget 是运行内的预留控制。提供者 reserve 必须存在并覆盖用量。失败、失联或撤销按预留上界记账。若提供者违反预留，运行会拒绝其提交，但无法保证供应商真实收费。宿主必须单独查账。不要把应用层预算当作供应商硬上限。
 
-## 外部进程与旧语言
+## 外部进程与 SwarmLang
 
 examples/local.json 声明 process 类型、唯一 id、skills、command、args、可选 cwd、env、capacity、reserve 和 replaySafe。cwd 默认配置文件所在目录。每次调用启动进程，stdin 接收一行 JSON，stdout 只返回一个 JSON 对象，退出码 0。输入包含 run、task、role、instruction、objective、deliver、attempt、inputs。inputs 每项有 id、from、output。from 为来源端口。输出为非空字符串 output 和可选 tokens，正文上限 262144 字节。示例见 worker.js。
 
-原生图使用 use 为 agent、config.skill 和 config.prompt，输出端口名 result，类型为字符串，见 provider.json。旧输入 examples/report.swarm 经转换后使用同一运行时，支持原有模板与 /swarm 快捷入口（未写 timeout 时默认与原生一致）。固定输入按声明顺序交付。旧语言的 retry 现在需要整池都允许安全重算。默认模拟器只演示调度。不要运行不可信池配置。
+原生图使用 use 为 agent、config.skill 和 config.prompt，输出端口名 result，类型为字符串，见 provider.json。examples/report.swarm 使用 graph 表达式。固定输入按声明顺序交付。agent 的 retry 需要整池都允许安全重算。默认模拟器只演示调度。不要运行不可信池配置。
 
 ## 恢复、篡改和保管范围
 

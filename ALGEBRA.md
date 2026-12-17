@@ -1,6 +1,6 @@
-# Swarm Core 0.3 ｜ 拓扑代数
+# Swarm Core 0.5 ｜ 拓扑代数
 
-图作者可以把已定义的图当作有类型的模块，用串接、并置、恒等和接线拼出新的结构。表达式在编译时展开，执行仍使用原有 Actor、Channel 和 Run。旧 JSON 图、旧版文本 .swarm 与 /swarm 入口仍可用。代数程序使用 JSON 或 JavaScript SDK，旧文本语法没有增加新的关键字。
+图作者可以把已定义的图当作有类型的模块，用串接、并置、恒等和接线拼出新的结构。表达式在编译时展开，执行仍使用原有 Actor、Channel 和 Run。代数程序可用 SwarmLang、JSON 或 JavaScript SDK 表达，详见 [语法](SWARMLANG.md)。
 
 ## 先跑一个可验证的例子
 
